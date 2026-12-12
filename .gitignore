@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+.wrangler/
+
+# Environment & local secrets
+.env
+.env.*
+.dev.vars
+
+# Generated types
+worker-configuration.d.ts
+
+# Personal local notes (never commit to public repo)
+PP.txt
+
+# Editor & OS
+.DS_Store
+*.log
