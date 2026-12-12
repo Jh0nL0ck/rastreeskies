@@ -5,12 +5,13 @@ import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
 
 export function AuthPage({ mode }: { mode: "login" | "register" }) {
-  const { setUser } = useAuth();
+  const { setUser, inviteRequired } = useAuth();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
   const [emergencyContactName, setEmergencyContactName] = useState("");
   const [emergencyContactPhone, setEmergencyContactPhone] = useState("");
   const [loading, setLoading] = useState(false);
@@ -28,6 +29,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
             email,
             password,
             fullName,
+            inviteCode: inviteRequired ? inviteCode : undefined,
             emergencyContactName,
             emergencyContactPhone,
           })
@@ -115,6 +117,25 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
               className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20"
             />
           </div>
+
+          {isRegister && inviteRequired && (
+            <div>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                Código de invitación *
+              </label>
+              <input
+                type="text"
+                required
+                value={inviteCode}
+                onChange={(e) => setInviteCode(e.target.value)}
+                placeholder="Introduce tu código de acceso"
+                className="w-full rounded-xl border border-sky-300 bg-sky-50/40 px-3.5 py-2.5 font-mono text-sm uppercase outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20"
+              />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Acceso controlado para evitar registros públicos no autorizados.
+              </p>
+            </div>
+          )}
 
           {isRegister && (
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">

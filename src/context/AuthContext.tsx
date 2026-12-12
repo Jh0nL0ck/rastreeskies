@@ -11,6 +11,7 @@ import type { User } from "../types";
 
 interface AuthContextValue {
   user: User | null;
+  inviteRequired: boolean;
   loading: boolean;
   refreshUser: () => Promise<void>;
   setUser: (user: User | null) => void;
@@ -21,12 +22,14 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [inviteRequired, setInviteRequired] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const refreshUser = useCallback(async () => {
     try {
       const res = await api.auth.me();
       setUser(res.user);
+      setInviteRequired(Boolean(res.inviteRequired));
     } catch {
       setUser(null);
     } finally {
@@ -48,7 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, refreshUser, setUser, logout }}
+      value={{ user, inviteRequired, loading, refreshUser, setUser, logout }}
     >
       {children}
     </AuthContext.Provider>

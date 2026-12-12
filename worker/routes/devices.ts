@@ -98,6 +98,19 @@ deviceRoutes.post("/", async (c) => {
     );
   }
 
+  const countRow = await c.env.DB.prepare(
+    "SELECT COUNT(*) AS total FROM devices WHERE user_id = ?"
+  )
+    .bind(user.id)
+    .first<{ total: number }>();
+
+  if (Number(countRow?.total ?? 0) >= 15) {
+    return c.json(
+      { error: "Has alcanzado el límite máximo de 15 localizadores por cuenta." },
+      400
+    );
+  }
+
   const id = generateId("dev");
   const publicCode = generatePublicCode();
   const now = new Date().toISOString();

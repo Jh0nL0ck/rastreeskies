@@ -40,11 +40,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   auth: {
-    me: () => request<{ user: User | null }>("/api/auth/me"),
+    me: () =>
+      request<{ user: User | null; inviteRequired: boolean }>("/api/auth/me"),
     register: (payload: {
       email: string;
       password: string;
       fullName: string;
+      inviteCode?: string;
       emergencyContactName?: string;
       emergencyContactPhone?: string;
     }) =>

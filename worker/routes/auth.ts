@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import {
   clearSession,
+  constantTimeStringEqual,
   createSession,
   hashPassword,
   requireAuth,
@@ -15,6 +16,26 @@ authRoutes.post("/register", async (c) => {
   const body = await c.req.json().catch(() => null);
   if (!body || typeof body !== "object") {
     return c.json({ error: "Cuerpo JSON inválido." }, 400);
+  }
+
+  const requiredInvite = c.env.INVITE_CODE?.trim();
+  if (requiredInvite) {
+    const providedInvite = sanitizeText(body.inviteCode, 80);
+    if (
+      !providedInvite ||
+      !constantTimeStringEqual(
+        providedInvite.toUpperCase(),
+        requiredInvite.toUpperCase()
+      )
+    ) {
+      return c.json(
+        {
+          error:
+            "Código de invitación incorrecto. Esta instancia privada requiere invitación para registrarse.",
+        },
+        403
+      );
+    }
   }
 
   const email = sanitizeText(body.email, 160).toLowerCase();
@@ -93,6 +114,26 @@ authRoutes.post("/login", async (c) => {
     return c.json({ error: "Cuerpo JSON inválido." }, 400);
   }
 
+  const requiredInvite = c.env.INVITE_CODE?.trim();
+  if (requiredInvite) {
+    const providedInvite = sanitizeText(body.inviteCode, 80);
+    if (
+      !providedInvite ||
+      !constantTimeStringEqual(
+        providedInvite.toUpperCase(),
+        requiredInvite.toUpperCase()
+      )
+    ) {
+      return c.json(
+        {
+          error:
+            "Código de invitación incorrecto. Esta instancia privada requiere invitación para registrarse.",
+        },
+        403
+      );
+    }
+  }
+
   const email = sanitizeText(body.email, 160).toLowerCase();
   const password = typeof body.password === "string" ? body.password : "";
 
@@ -144,7 +185,10 @@ authRoutes.post("/logout", async (c) => {
 });
 
 authRoutes.get("/me", (c) => {
-  return c.json({ user: c.get("user") });
+  return c.json({
+    user: c.get("user"),
+    inviteRequired: Boolean(c.env.INVITE_CODE?.trim()),
+  });
 });
 
 authRoutes.patch("/profile", requireAuth, async (c) => {
@@ -152,6 +196,26 @@ authRoutes.patch("/profile", requireAuth, async (c) => {
   const body = await c.req.json().catch(() => null);
   if (!body || typeof body !== "object") {
     return c.json({ error: "Cuerpo JSON inválido." }, 400);
+  }
+
+  const requiredInvite = c.env.INVITE_CODE?.trim();
+  if (requiredInvite) {
+    const providedInvite = sanitizeText(body.inviteCode, 80);
+    if (
+      !providedInvite ||
+      !constantTimeStringEqual(
+        providedInvite.toUpperCase(),
+        requiredInvite.toUpperCase()
+      )
+    ) {
+      return c.json(
+        {
+          error:
+            "Código de invitación incorrecto. Esta instancia privada requiere invitación para registrarse.",
+        },
+        403
+      );
+    }
   }
 
   const fullName =
