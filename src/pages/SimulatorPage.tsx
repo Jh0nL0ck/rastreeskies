@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -10,70 +10,55 @@ import {
 } from "lucide-react";
 import { DeviceIconBadge } from "../components/DeviceIconBadge";
 import { SkiMap, type SkiMapFocus } from "../components/map/SkiMap";
+import { useSimulator } from "../context/SimulatorContext";
 import { api } from "../lib/api";
-import {
-  GRANDVALIRA_ROUTES,
-  interpolateRoute,
-} from "../lib/grandvaliraRoutes";
-import type { Device, LocationPing, PingSource } from "../types";
-
-interface SimLogEntry {
-  id: number;
-  time: string;
-  lat: number;
-  lng: number;
-  batteryPct: number;
-  source: PingSource;
-}
+import { GRANDVALIRA_ROUTES } from "../lib/grandvaliraRoutes";
+import type { Device, LocationPing } from "../types";
 
 export function SimulatorPage() {
   const [searchParams] = useSearchParams();
   const requestedDeviceId = searchParams.get("deviceId");
 
+  const {
+    selectedDeviceId,
+    setSelectedDeviceId,
+    routeId,
+    selectedRoute,
+    smoothPoints,
+    speedMs,
+    setSpeedMs,
+    isRunning,
+    stepIndex,
+    simBattery,
+    logs,
+    lastPingSeq,
+    selectRoute,
+    toggleRun,
+    resetRoute,
+    emitPing,
+  } = useSimulator();
+
   const [devices, setDevices] = useState<Device[]>([]);
-  const [selectedDeviceId, setSelectedDeviceId] = useState<string>("");
   const [pings, setPings] = useState<LocationPing[]>([]);
-  const [routeId, setRouteId] = useState<string>(GRANDVALIRA_ROUTES[0].id);
-  const [speedMs, setSpeedMs] = useState<number>(1400);
-  const [isRunning, setIsRunning] = useState<boolean>(false);
-  const [stepIndex, setStepIndex] = useState<number>(0);
-  const [simBattery, setSimBattery] = useState<number>(96);
   const [focusPoint, setFocusPoint] = useState<SkiMapFocus | null>(null);
-  const [logs, setLogs] = useState<SimLogEntry[]>([]);
   const [geoMsg, setGeoMsg] = useState<string | null>(null);
 
-  const selectedRoute = useMemo(
-    () =>
-      GRANDVALIRA_ROUTES.find((r) => r.id === routeId) ?? GRANDVALIRA_ROUTES[0],
-    [routeId]
-  );
-
-  const smoothPoints = useMemo(
-    () => interpolateRoute(selectedRoute.points, 3),
-    [selectedRoute]
-  );
-
   const selectedDevice = devices.find((d) => d.id === selectedDeviceId) ?? null;
-
-  const stepRef = useRef(stepIndex);
-  stepRef.current = stepIndex;
-  const batteryRef = useRef(simBattery);
-  batteryRef.current = simBattery;
 
   const loadDevices = useCallback(async () => {
     const res = await api.devices.list();
     setDevices(res.devices);
-    setSelectedDeviceId((prev) => {
-      if (prev && res.devices.some((d) => d.id === prev)) return prev;
+    if (!selectedDeviceId || !res.devices.some((d) => d.id === selectedDeviceId)) {
       if (
         requestedDeviceId &&
         res.devices.some((d) => d.id === requestedDeviceId)
       ) {
-        return requestedDeviceId;
+        setSelectedDeviceId(requestedDeviceId);
+      } else if (res.devices[0]) {
+        setSelectedDeviceId(res.devices[0].id);
       }
-      return res.devices[0]?.id ?? "";
-    });
-  }, [requestedDeviceId]);
+    }
+  }, [requestedDeviceId, selectedDeviceId, setSelectedDeviceId]);
 
   const loadPings = useCallback(async (deviceId: string) => {
     if (!deviceId) {
@@ -94,103 +79,17 @@ export function SimulatorPage() {
     }
   }, [selectedDeviceId, loadPings]);
 
-  const sendPing = useCallback(
-    async (
-      lat: number,
-      lng: number,
-      source: PingSource,
-      batteryPct: number,
-      accuracyM = 12
-    ) => {
-      if (!selectedDeviceId) return;
-      const res = await api.pings.send({
-        deviceId: selectedDeviceId,
-        lat,
-        lng,
-        accuracyM,
-        batteryPct,
-        source,
-      });
-
-      setDevices((prev) =>
-        prev.map((d) =>
-          d.id === selectedDeviceId
-            ? {
-                ...d,
-                lastLat: res.ping.lat,
-                lastLng: res.ping.lng,
-                batteryPct: res.ping.batteryPct,
-                lastSeenAt: res.ping.recordedAt,
-              }
-            : d
-        )
-      );
-
-      setPings((prev) => [
-        ...prev,
-        {
-          ...res.ping,
-          id: Date.now(),
-        },
-      ]);
-
-      setLogs((prev) =>
-        [
-          {
-            id: Date.now() + Math.random(),
-            time: new Date().toLocaleTimeString("es-ES"),
-            lat: res.ping.lat,
-            lng: res.ping.lng,
-            batteryPct: res.ping.batteryPct,
-            source: res.ping.source,
-          },
-          ...prev,
-        ].slice(0, 14)
-      );
-    },
-    [selectedDeviceId]
-  );
-
-  // Automatic route simulation timer
+  // Keep map devices and trail in sync with every ping emitted by SimulatorContext
   useEffect(() => {
-    if (!isRunning || !selectedDeviceId) return;
-
-    const tick = async () => {
-      const idx = stepRef.current;
-      if (idx >= smoothPoints.length) {
-        setIsRunning(false);
-        return;
-      }
-
-      const pt = smoothPoints[idx];
-      const nextBattery = Math.max(15, batteryRef.current - (idx % 2 === 0 ? 1 : 0));
-      setSimBattery(nextBattery);
-
-      try {
-        await sendPing(pt.lat, pt.lng, "simulator", nextBattery, 10);
-      } catch {
-        setIsRunning(false);
-        return;
-      }
-
-      const nextIdx = idx + 1;
-      setStepIndex(nextIdx);
-      if (nextIdx >= smoothPoints.length) {
-        setIsRunning(false);
-      }
-    };
-
-    const timer = window.setInterval(() => {
-      void tick();
-    }, speedMs);
-
-    return () => window.clearInterval(timer);
-  }, [isRunning, selectedDeviceId, smoothPoints, speedMs, sendPing]);
+    if (lastPingSeq === 0) return;
+    void loadDevices();
+    if (selectedDeviceId) {
+      void loadPings(selectedDeviceId);
+    }
+  }, [lastPingSeq, loadDevices, loadPings, selectedDeviceId]);
 
   const handleRouteSelect = (nextRouteId: string) => {
-    setIsRunning(false);
-    setRouteId(nextRouteId);
-    setStepIndex(0);
+    selectRoute(nextRouteId);
     const route = GRANDVALIRA_ROUTES.find((r) => r.id === nextRouteId);
     if (route && route.points[0]) {
       setFocusPoint({
@@ -204,29 +103,22 @@ export function SimulatorPage() {
 
   const handleToggleRun = () => {
     if (!selectedDeviceId) return;
-    if (stepIndex >= smoothPoints.length) {
-      setStepIndex(0);
-    }
     if (!isRunning && smoothPoints[0]) {
+      const targetPt =
+        smoothPoints[Math.min(stepIndex, smoothPoints.length - 1)];
       setFocusPoint({
-        lat: smoothPoints[Math.min(stepIndex, smoothPoints.length - 1)].lat,
-        lng: smoothPoints[Math.min(stepIndex, smoothPoints.length - 1)].lng,
+        lat: targetPt.lat,
+        lng: targetPt.lng,
         zoom: 15,
         seq: Date.now(),
       });
     }
-    setIsRunning((prev) => !prev);
-  };
-
-  const handleResetRoute = () => {
-    setIsRunning(false);
-    setStepIndex(0);
-    setSimBattery(96);
+    toggleRun();
   };
 
   const handleMapClick = async (point: { lat: number; lng: number }) => {
     if (!selectedDeviceId) return;
-    await sendPing(point.lat, point.lng, "simulator", simBattery, 8);
+    await emitPing(point.lat, point.lng, "simulator", simBattery, 8);
   };
 
   const handleSendRealGps = () => {
@@ -240,7 +132,7 @@ export function SimulatorPage() {
       async (pos) => {
         const lat = Number(pos.coords.latitude.toFixed(6));
         const lng = Number(pos.coords.longitude.toFixed(6));
-        await sendPing(
+        await emitPing(
           lat,
           lng,
           "mobile_gps",
@@ -276,7 +168,7 @@ export function SimulatorPage() {
               className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:underline"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              Volver a Mis Esquís
+              Volver a Mis Esquís (la simulación sigue activa en segundo plano)
             </Link>
           </div>
           <h1 className="mt-1 text-2xl font-extrabold text-slate-900">
@@ -287,7 +179,8 @@ export function SimulatorPage() {
             <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-700">
               POST /api/pings
             </code>{" "}
-            — el mismo protocolo listo para futuros localizadores ESP32.
+            — la simulación continúa en vivo aunque vuelvas a{" "}
+            <strong>Mis Esquís</strong>.
           </p>
         </div>
       </div>
@@ -320,10 +213,7 @@ export function SimulatorPage() {
               </label>
               <select
                 value={selectedDeviceId}
-                onChange={(e) => {
-                  setIsRunning(false);
-                  setSelectedDeviceId(e.target.value);
-                }}
+                onChange={(e) => setSelectedDeviceId(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 outline-none focus:border-sky-500"
               >
                 {devices.map((d) => (
@@ -444,7 +334,7 @@ export function SimulatorPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={handleResetRoute}
+                  onClick={resetRoute}
                   className="inline-flex items-center justify-center rounded-xl border border-slate-200 p-2.5 text-slate-600 hover:bg-slate-50"
                   title="Reiniciar ruta"
                 >
@@ -484,10 +374,7 @@ export function SimulatorPage() {
               historyPings={pings}
               previewRoute={selectedRoute.points}
               focusPoint={focusPoint}
-              onSelectDevice={(id) => {
-                setIsRunning(false);
-                setSelectedDeviceId(id);
-              }}
+              onSelectDevice={(id) => setSelectedDeviceId(id)}
               onMapClick={handleMapClick}
               clickHint="Haz clic en cualquier punto de Grandvalira para emitir un ping manual"
               heightClass="h-[460px] sm:h-[510px]"

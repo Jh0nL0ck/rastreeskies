@@ -17,6 +17,7 @@ export interface User {
   emergencyContactName: string;
   emergencyContactPhone: string;
   emergencyNotes: string;
+  iceAlwaysVisible: boolean;
   createdAt: string;
 }
 
@@ -71,6 +72,7 @@ export interface PublicTagInfo {
   notes: string;
   ownerFirstName: string;
   emergency: {
+    mode: "sos" | "ice";
     ownerFullName: string;
     contactName: string;
     contactPhone: string;
@@ -100,3 +102,4 @@ export const DEVICE_ICONS: Array<{ id: DeviceIcon; label: string }> = [
   { id: "shield", label: "Escudo" },
   { id: "flame", label: "Rayo/Fuego" },
 ];
+

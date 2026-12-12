@@ -69,3 +69,4 @@ export function sanitizeText(value: unknown, maxLen: number): string {
   if (typeof value !== "string") return "";
   return value.trim().slice(0, maxLen);
 }
+

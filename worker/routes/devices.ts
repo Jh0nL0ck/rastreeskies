@@ -411,3 +411,47 @@ deviceRoutes.patch("/reports/:reportId/read", async (c) => {
 
   return c.json({ ok: true });
 });
+
+deviceRoutes.delete("/reports/:reportId", async (c) => {
+  const user = c.get("user")!;
+  const reportId = Number(c.req.param("reportId"));
+  if (!Number.isInteger(reportId)) {
+    return c.json({ error: "ID de aviso inválido." }, 400);
+  }
+
+  const result = await c.env.DB.prepare(
+    `DELETE FROM found_reports
+     WHERE id = ?
+       AND device_id IN (SELECT id FROM devices WHERE user_id = ?)`
+  )
+    .bind(reportId, user.id)
+    .run();
+
+  if (!result.meta.changes) {
+    return c.json({ error: "Aviso no encontrado." }, 404);
+  }
+
+  return c.json({ ok: true });
+});
+
+deviceRoutes.delete("/:id/reports", async (c) => {
+  const user = c.get("user")!;
+  const deviceId = c.req.param("id");
+
+  const owned = await c.env.DB.prepare(
+    "SELECT id FROM devices WHERE id = ? AND user_id = ?"
+  )
+    .bind(deviceId, user.id)
+    .first();
+
+  if (!owned) {
+    return c.json({ error: "Dispositivo no encontrado." }, 404);
+  }
+
+  await c.env.DB.prepare("DELETE FROM found_reports WHERE device_id = ?")
+    .bind(deviceId)
+    .run();
+
+  return c.json({ ok: true });
+});
+

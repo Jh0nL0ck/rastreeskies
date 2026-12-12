@@ -296,7 +296,7 @@ rastreeskies/
 ### Fase 0 — Definición y Validación de Entorno
 - [x] Definir idea, alcance (Opción A) y funcionalidades de v1.
 - [x] Elegir nombre del proyecto: **`rastreeskies`**.
-- [x] Verificar acceso y autenticación en **GitHub (`Jh0nL0ck`)** y **Cloudflare (`olmo.daniel@gmail.com`)**.
+- [x] Verificar acceso y autenticación en **GitHub (`Jh0nL0ck`)** y **Cloudflare**.
 - [x] Definir stack definitivo: **100 % Cloudflare (Workers + D1)** + React/Vite/TS/Tailwind + **OpenSnowMap** en **Grandvalira**.
 - [x] Redactar **`PLAN_MAESTRO.md`** como documento base vivo.
 
@@ -333,7 +333,7 @@ rastreeskies/
 - [x] Pruebas completas de extremo a extremo en local (registro → alta de esquí → ping simulador → privacidad QR normal → activación SOS → aviso QR → aislamiento entre usuarios).
 - [x] Revisión de seguridad (PBKDF2, cookies `HttpOnly`, aislamiento `WHERE user_id = ?`, exclusión de `PP.txt` en `.gitignore`, atribución OpenSnowMap).
 - [x] Publicación del código inicial en el repositorio público `https://github.com/Jh0nL0ck/rastreeskies`.
-- [ ] Aplicar migración en Cloudflare D1 remoto y desplegar la app en producción (`rastreeskies.olmo-daniel.workers.dev`).
+- [ ] Aplicar migración en Cloudflare D1 remoto y desplegar la app en producción (`*.workers.dev` con subdominio personalizado).
 - [ ] Preparar guion de demostración de 5 minutos para la exposición escolar.
 
 ### Fase 7 — Evolución Futura (Opcional / Post-v1)
@@ -350,4 +350,5 @@ rastreeskies/
 | 2026-12-08 | Fase 0 | Ideación inicial, análisis de opciones (OpenHaystack vs. Simulador), elección del nombre `rastreeskies` y verificación de accesos. |
 | 2026-12-12 | Fase 0 | Cierre de decisiones técnicas (100 % Cloudflare Workers + D1, OpenSnowMap en Grandvalira, icono + color, repo público) y creación del `PLAN_MAESTRO.md`. |
 | 2026-12-12 | Fases 1–5 | Creación del repo público `Jh0nL0ck/rastreeskies`, esquema D1 (`0001_initial_schema.sql`), Worker API Hono + Auth PBKDF2, frontend React + Tailwind, mapa desacoplado `SkiMap` (OpenSnowMap en Grandvalira), página pública QR/SOS y Simulador de bajadas. Todas las pruebas E2E locales superadas (`tsc -b`, `vite build` y suite API/privacidad). |
+| 2026-12-12 | Fase 6 (ajustes UX) | Añadido borrado/limpieza de avisos QR, botón permanente de etiqueta QR, actualización automática del marcador al recibir ubicación por QR en cualquier estado (`normal`/`lost`/`sos`), **Modo ICE (*In Case of Emergency*)** opcional en Perfil SOS (`migrations/0002_add_ice_mode.sql`), motor del simulador persistente en segundo plano (`SimulatorContext`) y auto-enfoque del mapa al marcar un dispositivo como **Perdidos** o **SOS**. |
 

@@ -64,6 +64,7 @@ export const api = {
       emergencyContactName?: string;
       emergencyContactPhone?: string;
       emergencyNotes?: string;
+      iceAlwaysVisible?: boolean;
     }) =>
       request<{ user: User }>("/api/auth/profile", {
         method: "PATCH",
@@ -117,6 +118,14 @@ export const api = {
       request<{ ok: boolean }>(`/api/devices/reports/${reportId}/read`, {
         method: "PATCH",
       }),
+    deleteReport: (reportId: number) =>
+      request<{ ok: boolean }>(`/api/devices/reports/${reportId}`, {
+        method: "DELETE",
+      }),
+    clearReports: (deviceId: string) =>
+      request<{ ok: boolean }>(`/api/devices/${deviceId}/reports`, {
+        method: "DELETE",
+      }),
   },
 
   pings: {
@@ -158,3 +167,4 @@ export const api = {
       ),
   },
 };
+

@@ -79,6 +79,7 @@ authRoutes.post("/register", async (c) => {
         emergencyContactName,
         emergencyContactPhone,
         emergencyNotes: "",
+        iceAlwaysVisible: false,
         createdAt: now,
       },
     },
@@ -101,7 +102,7 @@ authRoutes.post("/login", async (c) => {
 
   const row = await c.env.DB.prepare(
     `SELECT id, email, password_hash, full_name, emergency_contact_name,
-            emergency_contact_phone, emergency_notes, created_at
+            emergency_contact_phone, emergency_notes, ice_always_visible, created_at
      FROM users WHERE email = ?`
   )
     .bind(email)
@@ -113,6 +114,7 @@ authRoutes.post("/login", async (c) => {
       emergency_contact_name: string | null;
       emergency_contact_phone: string | null;
       emergency_notes: string | null;
+      ice_always_visible: number | null;
       created_at: string;
     }>();
 
@@ -130,6 +132,7 @@ authRoutes.post("/login", async (c) => {
       emergencyContactName: row.emergency_contact_name ?? "",
       emergencyContactPhone: row.emergency_contact_phone ?? "",
       emergencyNotes: row.emergency_notes ?? "",
+      iceAlwaysVisible: Boolean(row.ice_always_visible),
       createdAt: row.created_at,
     },
   });
@@ -167,6 +170,10 @@ authRoutes.patch("/profile", requireAuth, async (c) => {
     body.emergencyNotes !== undefined
       ? sanitizeText(body.emergencyNotes, 400)
       : user.emergencyNotes;
+  const iceAlwaysVisible =
+    typeof body.iceAlwaysVisible === "boolean"
+      ? body.iceAlwaysVisible
+      : user.iceAlwaysVisible;
 
   if (fullName.length < 2) {
     return c.json({ error: "El nombre debe tener al menos 2 caracteres." }, 400);
@@ -174,7 +181,7 @@ authRoutes.patch("/profile", requireAuth, async (c) => {
 
   await c.env.DB.prepare(
     `UPDATE users
-     SET full_name = ?, emergency_contact_name = ?, emergency_contact_phone = ?, emergency_notes = ?
+     SET full_name = ?, emergency_contact_name = ?, emergency_contact_phone = ?, emergency_notes = ?, ice_always_visible = ?
      WHERE id = ?`
   )
     .bind(
@@ -182,6 +189,7 @@ authRoutes.patch("/profile", requireAuth, async (c) => {
       emergencyContactName,
       emergencyContactPhone,
       emergencyNotes,
+      iceAlwaysVisible ? 1 : 0,
       user.id
     )
     .run();
@@ -193,6 +201,8 @@ authRoutes.patch("/profile", requireAuth, async (c) => {
       emergencyContactName,
       emergencyContactPhone,
       emergencyNotes,
+      iceAlwaysVisible,
     },
   });
 });
+

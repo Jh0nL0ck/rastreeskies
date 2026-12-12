@@ -70,10 +70,19 @@ export function PublicTagPage() {
     );
   };
 
-  const handleAttachGrandvaliraDemoPoint = () => {
-    // Cafetería / Base Soldeu demo point for classroom demonstration
-    setCoords({ lat: 42.5768, lng: 1.6676 });
-    setGeoStatus("Ubicación de prueba adjuntada (Base Soldeu, Grandvalira).");
+  const DEMO_POINTS = [
+    { label: "Base Soldeu", lat: 42.5768, lng: 1.6676 },
+    { label: "Base El Tarter", lat: 42.5795, lng: 1.6532 },
+    { label: "Pas de la Casa", lat: 42.5432, lng: 1.7336 },
+  ];
+
+  const handleAttachGrandvaliraDemoPoint = (
+    label: string,
+    lat: number,
+    lng: number
+  ) => {
+    setCoords({ lat, lng });
+    setGeoStatus(`Ubicación de prueba adjuntada (${label}, Grandvalira).`);
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -187,19 +196,49 @@ export function PublicTagPage() {
           </div>
         )}
 
-        {/* SOS Emergency Block (ONLY visible when status === 'sos') */}
-        {tag.status === "sos" && tag.emergency && (
-          <div className="mt-5 rounded-2xl border-2 border-red-400 bg-red-50 p-5 text-red-950">
-            <div className="flex items-center gap-2 text-base font-extrabold text-red-700">
+        {/* SOS or ICE Emergency Block */}
+        {tag.emergency && (
+          <div
+            className={`mt-5 rounded-2xl border-2 p-5 ${
+              tag.emergency.mode === "sos"
+                ? "border-red-400 bg-red-50 text-red-950"
+                : "border-sky-300 bg-sky-50 text-slate-900"
+            }`}
+          >
+            <div
+              className={`flex items-center gap-2 text-base font-extrabold ${
+                tag.emergency.mode === "sos" ? "text-red-700" : "text-sky-800"
+              }`}
+            >
               <ShieldAlert className="h-5 w-5" />
-              ALERTA SOS — INFORMACIÓN DE EMERGENCIA
+              {tag.emergency.mode === "sos"
+                ? "ALERTA SOS — INFORMACIÓN DE EMERGENCIA"
+                : "CONTACTO ICE (EN CASO DE EMERGENCIA / ACCIDENTE)"}
             </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-red-900">
-              El propietario ({tag.emergency.ownerFullName}) ha activado el modo{" "}
-              <strong>Emergencia / Rescate</strong> en este localizador.
+            <p
+              className={`mt-1.5 text-xs leading-relaxed ${
+                tag.emergency.mode === "sos" ? "text-red-900" : "text-slate-700"
+              }`}
+            >
+              {tag.emergency.mode === "sos" ? (
+                <>
+                  El propietario ({tag.emergency.ownerFullName}) ha activado el
+                  modo <strong>Emergencia / Rescate</strong> en este localizador.
+                </>
+              ) : (
+                <>
+                  El propietario ({tag.emergency.ownerFullName}) ha habilitado el{" "}
+                  <strong>Modo ICE</strong> para facilitar ayuda rápida en caso
+                  de accidente en pistas aunque no pueda usar su móvil.
+                </>
+              )}
             </p>
 
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div
+              className={`mt-4 grid grid-cols-1 gap-3 ${
+                tag.emergency.mode === "sos" ? "sm:grid-cols-2" : ""
+              }`}
+            >
               <div className="rounded-xl bg-white p-3.5 shadow-xs">
                 <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
                   Contacto de emergencia
@@ -210,7 +249,11 @@ export function PublicTagPage() {
                 {tag.emergency.contactPhone && (
                   <a
                     href={`tel:${tag.emergency.contactPhone}`}
-                    className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-700"
+                    className={`mt-2 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-white ${
+                      tag.emergency.mode === "sos"
+                        ? "bg-red-600 hover:bg-red-700"
+                        : "bg-sky-600 hover:bg-sky-700"
+                    }`}
                   >
                     <Phone className="h-3.5 w-3.5" />
                     Llamar: {tag.emergency.contactPhone}
@@ -218,38 +261,46 @@ export function PublicTagPage() {
                 )}
               </div>
 
-              <div className="rounded-xl bg-white p-3.5 shadow-xs">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
-                  Última señal registrada
-                </p>
-                {tag.emergency.lastLat !== null &&
-                tag.emergency.lastLng !== null ? (
-                  <>
-                    <p className="mt-1 font-mono text-xs font-semibold text-slate-800">
-                      {tag.emergency.lastLat.toFixed(5)},{" "}
-                      {tag.emergency.lastLng.toFixed(5)}
-                    </p>
-                    <a
-                      href={`https://www.opensnowmap.org/?zoom=15&lat=${tag.emergency.lastLat}&lon=${tag.emergency.lastLng}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:underline"
-                    >
-                      <MapPin className="h-3.5 w-3.5" />
-                      Ver en OpenSnowMap
-                    </a>
-                  </>
-                ) : (
-                  <p className="mt-1 text-xs text-slate-500">
-                    Sin coordenadas registradas todavía
+              {tag.emergency.mode === "sos" && (
+                <div className="rounded-xl bg-white p-3.5 shadow-xs">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                    Última señal registrada
                   </p>
-                )}
-              </div>
+                  {tag.emergency.lastLat !== null &&
+                  tag.emergency.lastLng !== null ? (
+                    <>
+                      <p className="mt-1 font-mono text-xs font-semibold text-slate-800">
+                        {tag.emergency.lastLat.toFixed(5)},{" "}
+                        {tag.emergency.lastLng.toFixed(5)}
+                      </p>
+                      <a
+                        href={`https://www.opensnowmap.org/?zoom=15&lat=${tag.emergency.lastLat}&lon=${tag.emergency.lastLng}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:underline"
+                      >
+                        <MapPin className="h-3.5 w-3.5" />
+                        Ver en OpenSnowMap
+                      </a>
+                    </>
+                  ) : (
+                    <p className="mt-1 text-xs text-slate-500">
+                      Sin coordenadas registradas todavía
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
 
             {tag.emergency.emergencyNotes && (
               <div className="mt-3 rounded-xl bg-white p-3.5 text-xs text-slate-800 shadow-xs">
-                <span className="font-bold text-red-700">
+                <span
+                  className={`font-bold ${
+                    tag.emergency.mode === "sos"
+                      ? "text-red-700"
+                      : "text-sky-800"
+                  }`}
+                >
                   Notas de rescate:{" "}
                 </span>
                 {tag.emergency.emergencyNotes}
@@ -270,15 +321,28 @@ export function PublicTagPage() {
         </p>
 
         {submittedMsg ? (
-          <div className="mt-5 flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
-            <div>
-              <p className="font-bold">{submittedMsg}</p>
-              <p className="mt-1 text-xs text-emerald-800">
-                El propietario verá tu mensaje al instante en su mapa de
-                rastreeskies.
-              </p>
+          <div className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+            <div className="flex items-start gap-3">
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+              <div>
+                <p className="font-bold">{submittedMsg}</p>
+                <p className="mt-1 text-xs text-emerald-800">
+                  El propietario verá tu mensaje al instante en su mapa de
+                  rastreeskies.
+                </p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSubmittedMsg(null);
+                setCoords(null);
+                setGeoStatus(null);
+              }}
+              className="mt-4 rounded-xl border border-emerald-300 bg-white px-4 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
+            >
+              Enviar otro aviso
+            </button>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
@@ -344,13 +408,18 @@ export function PublicTagPage() {
                   <MapPin className="h-3.5 w-3.5 text-sky-600" />
                   Adjuntar mi GPS actual
                 </button>
-                <button
-                  type="button"
-                  onClick={handleAttachGrandvaliraDemoPoint}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-medium text-sky-700 shadow-xs ring-1 ring-sky-200 hover:bg-sky-50"
-                >
-                  Adjuntar punto demo (Soldeu)
-                </button>
+                {DEMO_POINTS.map((pt) => (
+                  <button
+                    key={pt.label}
+                    type="button"
+                    onClick={() =>
+                      handleAttachGrandvaliraDemoPoint(pt.label, pt.lat, pt.lng)
+                    }
+                    className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-medium text-sky-700 shadow-xs ring-1 ring-sky-200 hover:bg-sky-50"
+                  >
+                    Demo: {pt.label}
+                  </button>
+                ))}
               </div>
               {geoStatus && (
                 <p className="mt-2 text-xs text-slate-600">
@@ -378,3 +447,4 @@ export function PublicTagPage() {
     </div>
   );
 }
+

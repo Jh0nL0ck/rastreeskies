@@ -143,3 +143,4 @@ export function LandingPage() {
     </div>
   );
 }
+

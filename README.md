@@ -58,3 +58,4 @@ npm run deploy
 ## Aviso de seguridad en montaña
 
 `rastreeskies` es un proyecto educativo orientado a la recuperación de material y al registro del último punto conocido. Un localizador BLE/AirTag **no sustituye nunca a un ARVA/DVA** ni a un localizador satelital en actividades fuera de pista o rescate en avalanchas.
+

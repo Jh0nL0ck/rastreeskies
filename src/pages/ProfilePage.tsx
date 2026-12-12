@@ -16,6 +16,9 @@ export function ProfilePage() {
   const [emergencyNotes, setEmergencyNotes] = useState(
     user?.emergencyNotes ?? ""
   );
+  const [iceAlwaysVisible, setIceAlwaysVisible] = useState<boolean>(
+    user?.iceAlwaysVisible ?? false
+  );
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,6 +34,7 @@ export function ProfilePage() {
         emergencyContactName,
         emergencyContactPhone,
         emergencyNotes,
+        iceAlwaysVisible,
       });
       setUser(res.user);
       setSaved(true);
@@ -118,11 +122,32 @@ export function ProfilePage() {
           </div>
 
           <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900">
-            <strong>Privacidad garantizada:</strong> mientras tus esquís estén
+            <strong>Privacidad por defecto:</strong> mientras tus esquís estén
             en estado <strong>Normal</strong> o <strong>Perdidos</strong>, estos
-            datos nunca se muestran en la página pública del código QR. Solo se
-            desbloquean si activas explícitamente <strong>SOS Emergencia</strong>.
+            datos permanecen ocultos y solo se muestran al activar{" "}
+            <strong>SOS Emergencia</strong> — salvo que actives el{" "}
+            <strong>Modo ICE</strong> justo debajo.
           </div>
+
+          <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-sky-200 bg-sky-50/70 p-4">
+            <input
+              type="checkbox"
+              checked={iceAlwaysVisible}
+              onChange={(e) => setIceAlwaysVisible(e.target.checked)}
+              className="mt-1 h-4 w-4 rounded border-sky-300 text-sky-600 focus:ring-sky-500"
+            />
+            <div className="text-xs leading-relaxed text-slate-700">
+              <p className="text-sm font-bold text-slate-900">
+                Activar Modo ICE (In Case of Emergency)
+              </p>
+              <p className="mt-0.5">
+                Muestra tu <strong>contacto de emergencia y notas de rescate</strong>{" "}
+                siempre al escanear el QR, incluso si no pudiste entrar en la
+                web para pulsar SOS (por ejemplo tras una caída o sin batería en
+                el móvil). Tu ubicación privada y correo siguen protegidos.
+              </p>
+            </div>
+          </label>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
@@ -180,3 +205,4 @@ export function ProfilePage() {
     </div>
   );
 }
+

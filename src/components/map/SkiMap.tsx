@@ -20,3 +20,4 @@ export function SkiMap({ provider = "opensnowmap", ...props }: SkiMapComponentPr
 }
 
 export type { SkiMapFocus, SkiMapProps } from "./types";
+

@@ -20,6 +20,7 @@ import { DeviceFormModal } from "../components/DeviceFormModal";
 import { DeviceIconBadge, StatusPill } from "../components/DeviceIconBadge";
 import { SkiMap, type SkiMapFocus } from "../components/map/SkiMap";
 import { QrModal } from "../components/QrModal";
+import { useSimulator } from "../context/SimulatorContext";
 import { api } from "../lib/api";
 import type {
   Device,
@@ -59,6 +60,7 @@ export function DashboardPage() {
   const [editingDevice, setEditingDevice] = useState<Device | null>(null);
   const [qrDevice, setQrDevice] = useState<Device | null>(null);
   const [busyAction, setBusyAction] = useState(false);
+  const { lastPingSeq } = useSimulator();
 
   const selectedDevice = devices.find((d) => d.id === selectedId) ?? null;
 
@@ -101,7 +103,16 @@ export function DashboardPage() {
     void loadSelectedDetails(selectedId);
   }, [selectedId, loadSelectedDetails]);
 
-  // Live polling every 4s so simulator or QR updates show up automatically
+  // Immediate refresh whenever background simulator emits a new ping
+  useEffect(() => {
+    if (lastPingSeq === 0) return;
+    void loadDevices();
+    if (selectedId) {
+      void loadSelectedDetails(selectedId);
+    }
+  }, [lastPingSeq, loadDevices, loadSelectedDetails, selectedId]);
+
+  // Live polling every 4s so QR updates from other devices show up automatically
   useEffect(() => {
     const timer = window.setInterval(() => {
       void loadDevices();
@@ -184,6 +195,14 @@ export function DashboardPage() {
       setDevices((prev) =>
         prev.map((d) => (d.id === res.device.id ? res.device : d))
       );
+      // Automatically center the map on the last known location when marked Lost or SOS
+      if (
+        (status === "lost" || status === "sos") &&
+        res.device.lastLat !== null &&
+        res.device.lastLng !== null
+      ) {
+        focusCoords(res.device.lastLat, res.device.lastLng, 16);
+      }
     } finally {
       setBusyAction(false);
     }
@@ -230,6 +249,31 @@ export function DashboardPage() {
       prev.map((r) => (r.id === reportId ? { ...r, isRead: true } : r))
     );
     await loadDevices();
+  };
+
+  const handleDeleteReport = async (reportId: number) => {
+    await api.devices.deleteReport(reportId);
+    setReports((prev) => prev.filter((r) => r.id !== reportId));
+    await loadDevices();
+  };
+
+  const handleClearReports = async () => {
+    if (!selectedDevice) return;
+    if (
+      !window.confirm(
+        "¿Vaciar todos los avisos recibidos por QR de este dispositivo?"
+      )
+    ) {
+      return;
+    }
+    setBusyAction(true);
+    try {
+      await api.devices.clearReports(selectedDevice.id);
+      setReports([]);
+      await loadDevices();
+    } finally {
+      setBusyAction(false);
+    }
   };
 
   return (
@@ -523,9 +567,30 @@ export function DashboardPage() {
                     </span>
                   </p>
                 </div>
-                <span className="text-xs text-slate-500">
-                  Puntos en rastro: <strong>{pings.length}</strong>
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-slate-500">
+                    Puntos en rastro: <strong>{pings.length}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setQrDevice(selectedDevice)}
+                    className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                  >
+                    <QrCode className="h-3.5 w-3.5" />
+                    Ver etiqueta QR
+                  </button>
+                  {reports.length > 0 && (
+                    <button
+                      type="button"
+                      disabled={busyAction}
+                      onClick={handleClearReports}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      <Eraser className="h-3.5 w-3.5" />
+                      Limpiar avisos
+                    </button>
+                  )}
+                </div>
               </div>
 
               {reports.length === 0 ? (
@@ -601,6 +666,14 @@ export function DashboardPage() {
                             Marcar como leído
                           </button>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteReport(report.id)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 ring-1 ring-red-200 hover:bg-red-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Borrar aviso
+                        </button>
                       </div>
                     </div>
                   ))}
@@ -628,3 +701,4 @@ export function DashboardPage() {
     </div>
   );
 }
+

@@ -180,3 +180,4 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
     </div>
   );
 }
+

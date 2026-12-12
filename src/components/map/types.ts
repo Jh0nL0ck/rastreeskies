@@ -29,3 +29,4 @@ export interface SkiMapProps {
   showSectorShortcuts?: boolean;
   heightClass?: string;
 }
+

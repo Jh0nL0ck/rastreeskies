@@ -99,3 +99,4 @@ export function StatusPill({ status }: { status: DeviceStatus }) {
     </span>
   );
 }
+

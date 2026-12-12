@@ -14,7 +14,8 @@ publicTagRoutes.get("/tag/:publicCode", async (c) => {
   const row = await c.env.DB.prepare(
     `SELECT d.id, d.public_code, d.name, d.brand_model, d.icon, d.color,
             d.status, d.notes, d.last_lat, d.last_lng, d.last_seen_at,
-            u.full_name, u.emergency_contact_name, u.emergency_contact_phone, u.emergency_notes
+            u.full_name, u.emergency_contact_name, u.emergency_contact_phone,
+            u.emergency_notes, u.ice_always_visible
      FROM devices d
      INNER JOIN users u ON u.id = d.user_id
      WHERE UPPER(d.public_code) = ?`
@@ -36,6 +37,7 @@ publicTagRoutes.get("/tag/:publicCode", async (c) => {
       emergency_contact_name: string | null;
       emergency_contact_phone: string | null;
       emergency_notes: string | null;
+      ice_always_visible: number | null;
     }>();
 
   if (!row) {
@@ -47,6 +49,36 @@ publicTagRoutes.get("/tag/:publicCode", async (c) => {
 
   const ownerFirstName = row.full_name.trim().split(/\s+/)[0] || "Esquiador";
   const isSos = row.status === "sos";
+  const isIce = Boolean(row.ice_always_visible);
+  const hasEmergencyData = Boolean(
+    row.emergency_contact_name ||
+      row.emergency_contact_phone ||
+      row.emergency_notes
+  );
+
+  const emergency = isSos
+    ? {
+        mode: "sos" as const,
+        ownerFullName: row.full_name,
+        contactName: row.emergency_contact_name ?? "",
+        contactPhone: row.emergency_contact_phone ?? "",
+        emergencyNotes: row.emergency_notes ?? "",
+        lastLat: row.last_lat,
+        lastLng: row.last_lng,
+        lastSeenAt: row.last_seen_at,
+      }
+    : isIce && hasEmergencyData
+      ? {
+          mode: "ice" as const,
+          ownerFullName: row.full_name,
+          contactName: row.emergency_contact_name ?? "",
+          contactPhone: row.emergency_contact_phone ?? "",
+          emergencyNotes: row.emergency_notes ?? "",
+          lastLat: null,
+          lastLng: null,
+          lastSeenAt: null,
+        }
+      : null;
 
   return c.json({
     tag: {
@@ -58,17 +90,7 @@ publicTagRoutes.get("/tag/:publicCode", async (c) => {
       status: row.status,
       notes: row.notes ?? "",
       ownerFirstName,
-      emergency: isSos
-        ? {
-            ownerFullName: row.full_name,
-            contactName: row.emergency_contact_name ?? "",
-            contactPhone: row.emergency_contact_phone ?? "",
-            emergencyNotes: row.emergency_notes ?? "",
-            lastLat: row.last_lat,
-            lastLng: row.last_lng,
-            lastSeenAt: row.last_seen_at,
-          }
-        : null,
+      emergency,
     },
   });
 });
@@ -116,8 +138,8 @@ publicTagRoutes.post("/tag/:publicCode/report", async (c) => {
     ).bind(device.id, finderName, finderContact, message, lat, lng, now),
   ];
 
-  // If finder shared coordinates while skis are lost or SOS, update last known location automatically
-  if (hasCoords && lat !== null && lng !== null && device.status !== "normal") {
+  // Whenever a finder shares coordinates via QR, update the skis' last known location on the map
+  if (hasCoords && lat !== null && lng !== null) {
     statements.push(
       c.env.DB.prepare(
         `INSERT INTO location_pings (device_id, lat, lng, accuracy_m, battery_pct, source, recorded_at)
@@ -140,3 +162,4 @@ publicTagRoutes.post("/tag/:publicCode/report", async (c) => {
     201
   );
 });
+

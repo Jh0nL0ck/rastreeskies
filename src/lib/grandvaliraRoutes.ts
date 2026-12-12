@@ -131,3 +131,4 @@ export function interpolateRoute(
   result.push(points[points.length - 1]);
   return result;
 }
+

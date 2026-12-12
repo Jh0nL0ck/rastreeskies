@@ -12,6 +12,7 @@ export interface AuthUser {
   emergencyContactName: string;
   emergencyContactPhone: string;
   emergencyNotes: string;
+  iceAlwaysVisible: boolean;
   createdAt: string;
 }
 
@@ -159,7 +160,7 @@ export async function resolveSessionUser(
   const tokenHash = await sha256Hex(rawToken);
   const row = await c.env.DB.prepare(
     `SELECT u.id, u.email, u.full_name, u.emergency_contact_name,
-            u.emergency_contact_phone, u.emergency_notes, u.created_at, s.expires_at
+            u.emergency_contact_phone, u.emergency_notes, u.ice_always_visible, u.created_at, s.expires_at
      FROM sessions s
      INNER JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = ?`
@@ -172,6 +173,7 @@ export async function resolveSessionUser(
       emergency_contact_name: string | null;
       emergency_contact_phone: string | null;
       emergency_notes: string | null;
+      ice_always_visible: number | null;
       created_at: string;
       expires_at: string;
     }>();
@@ -193,6 +195,7 @@ export async function resolveSessionUser(
     emergencyContactName: row.emergency_contact_name ?? "",
     emergencyContactPhone: row.emergency_contact_phone ?? "",
     emergencyNotes: row.emergency_notes ?? "",
+    iceAlwaysVisible: Boolean(row.ice_always_visible),
     createdAt: row.created_at,
   };
 }
@@ -216,3 +219,4 @@ export async function requireAuth(
   }
   await next();
 }
+

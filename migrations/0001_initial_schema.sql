@@ -74,3 +74,4 @@ CREATE TABLE IF NOT EXISTS found_reports (
 );
 
 CREATE INDEX IF NOT EXISTS idx_reports_device_time ON found_reports(device_id, created_at DESC);
+

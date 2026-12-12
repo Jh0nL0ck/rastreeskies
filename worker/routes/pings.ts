@@ -79,3 +79,4 @@ pingRoutes.post("/", async (c) => {
     201
   );
 });
+
