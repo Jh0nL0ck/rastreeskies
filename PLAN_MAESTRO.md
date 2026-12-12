@@ -305,7 +305,7 @@ rastreeskies/
 - [x] Crear estructura base del proyecto (React + Vite + TypeScript + Tailwind + Cloudflare Worker con Hono).
 - [x] Configurar base de datos **Cloudflare D1** (`rastreeskies-db`) en `wrangler.jsonc` y entorno local.
 - [x] Verificar compilación (`tsc -b && vite build`) y ejecución local con `@cloudflare/vite-plugin`.
-- [ ] Crear instancia remota de D1 (`rastreeskies-db`) y primer despliegue en producción en Cloudflare (`wrangler login` + `wrangler d1 create` + `npm run deploy`).
+- [x] Crear instancia remota de D1 (`rastreeskies-db`, región `weur`) y primer despliegue en producción en Cloudflare (`https://app.rastreeskies.workers.dev`).
 
 ### Fase 2 — Base de Datos D1, Autenticación y API REST
 - [x] Crear y aplicar migración SQL inicial (`migrations/0001_initial_schema.sql`) en D1 local.
@@ -333,7 +333,7 @@ rastreeskies/
 - [x] Pruebas completas de extremo a extremo en local (registro → alta de esquí → ping simulador → privacidad QR normal → activación SOS → aviso QR → aislamiento entre usuarios).
 - [x] Revisión de seguridad (PBKDF2, cookies `HttpOnly`, aislamiento `WHERE user_id = ?`, exclusión de `PP.txt` en `.gitignore`, atribución OpenSnowMap).
 - [x] Publicación del código inicial en el repositorio público `https://github.com/Jh0nL0ck/rastreeskies`.
-- [ ] Aplicar migración en Cloudflare D1 remoto y desplegar la app en producción (`*.workers.dev` con subdominio personalizado).
+- [x] Aplicar migraciones (`0001` y `0002`) en Cloudflare D1 remoto y desplegar la app en producción: **`https://app.rastreeskies.workers.dev`**.
 - [ ] Preparar guion de demostración de 5 minutos para la exposición escolar.
 
 ### Fase 7 — Evolución Futura (Opcional / Post-v1)
@@ -351,4 +351,5 @@ rastreeskies/
 | 2026-12-12 | Fase 0 | Cierre de decisiones técnicas (100 % Cloudflare Workers + D1, OpenSnowMap en Grandvalira, icono + color, repo público) y creación del `PLAN_MAESTRO.md`. |
 | 2026-12-12 | Fases 1–5 | Creación del repo público `Jh0nL0ck/rastreeskies`, esquema D1 (`0001_initial_schema.sql`), Worker API Hono + Auth PBKDF2, frontend React + Tailwind, mapa desacoplado `SkiMap` (OpenSnowMap en Grandvalira), página pública QR/SOS y Simulador de bajadas. Todas las pruebas E2E locales superadas (`tsc -b`, `vite build` y suite API/privacidad). |
 | 2026-12-12 | Fase 6 (ajustes UX) | Añadido borrado/limpieza de avisos QR, botón permanente de etiqueta QR, actualización automática del marcador al recibir ubicación por QR en cualquier estado (`normal`/`lost`/`sos`), **Modo ICE (*In Case of Emergency*)** opcional en Perfil SOS (`migrations/0002_add_ice_mode.sql`), motor del simulador persistente en segundo plano (`SimulatorContext`) y auto-enfoque del mapa al marcar un dispositivo como **Perdidos** o **SOS**. |
+| 2026-12-12 | Fase 6 (producción) | Subdominio `rastreeskies.workers.dev` configurado, base de datos remota Cloudflare D1 `rastreeskies-db` creada en Europa Occidental (`weur`), migraciones aplicadas y aplicación desplegada y verificada en producción en **`https://app.rastreeskies.workers.dev`**. |
 

@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "rastreeskies",
+  "name": "app",
   "main": "./worker/index.ts",
   "compatibility_date": "2026-12-12",
   "observability": {
@@ -17,7 +17,7 @@
     {
       "binding": "DB",
       "database_name": "rastreeskies-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "fff1ed74-a9a0-4274-bc31-969c1c9249d2",
       "migrations_dir": "migrations"
     }
   ]

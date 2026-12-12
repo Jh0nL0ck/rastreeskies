@@ -3,6 +3,8 @@
 Aplicación web full-stack para el **registro, localización en pistas y recuperación de esquís** mediante localizadores estilo *AirTag* y códigos QR inteligentes con modo de emergencia **SOS**.
 
 > Proyecto personal escolar desplegado 100 % en **Cloudflare** (Workers + Static Assets + Cloudflare D1) con cartografía de pistas reales de **Grandvalira (Andorra)** sobre **OpenSnowMap**.
+>
+> 🌐 **Demo en producción:** https://app.rastreeskies.workers.dev
 
 Consulta toda la documentación de decisiones, arquitectura, esquema SQL y hoja de ruta en [`PLAN_MAESTRO.md`](./PLAN_MAESTRO.md).
 
